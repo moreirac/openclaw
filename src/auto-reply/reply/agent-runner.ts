@@ -148,8 +148,8 @@ export async function runReplyAgent(params: {
   const activeSessionStore = sessionStore;
   let activeIsNewSession = isNewSession;
 
-  // Generate unique turn identifier for this agent run (stable across all hook emissions)
-  const turnId = crypto.randomUUID();
+  // Generate unique turn identifier for this agent run (regenerated if session resets mid-turn)
+  let turnId = crypto.randomUUID();
 
   const isHeartbeat = opts?.isHeartbeat === true;
   const typingSignals = createTypingSignaler({
@@ -329,6 +329,8 @@ export async function runReplyAgent(params: {
     followupRun.run.sessionFile = nextSessionFile;
     activeSessionEntry = nextEntry;
     activeIsNewSession = true;
+    // Generate new turnId for the new session to maintain 1:1 turnId↔sessionId mapping
+    turnId = crypto.randomUUID();
     logVerbose(buildLogMessage(nextSessionId));
     if (cleanupTranscripts && prevSessionId) {
       const transcriptCandidates = new Set<string>();
@@ -494,10 +496,10 @@ export async function runReplyAgent(params: {
         }
       }
 
-      // Hook message ordering: prepend in reverse to match main path
-      // Produces: sessionReset → memoryFlush
-      finalPayload = prependHookMessages(memoryFlushHookMessages, finalPayload);
+      // Hook message ordering: prepend in reverse for chronological display
+      // Produces: memoryFlush → sessionReset
       finalPayload = prependHookMessages(sessionResetHookMessages, finalPayload);
+      finalPayload = prependHookMessages(memoryFlushHookMessages, finalPayload);
 
       return finalizeWithFollowup(finalPayload, queueKey, runFollowupTurn);
     }
@@ -603,10 +605,10 @@ export async function runReplyAgent(params: {
         }
       }
 
-      // Hook message ordering: prepend in reverse to match main path
-      // Produces: sessionReset → memoryFlush
-      finalPayload = prependHookMessages(memoryFlushHookMessages, finalPayload);
+      // Hook message ordering: prepend in reverse for chronological display
+      // Produces: memoryFlush → sessionReset
       finalPayload = prependHookMessages(sessionResetHookMessages, finalPayload);
+      finalPayload = prependHookMessages(memoryFlushHookMessages, finalPayload);
 
       return finalizeWithFollowup(finalPayload, queueKey, runFollowupTurn);
     }
@@ -668,10 +670,10 @@ export async function runReplyAgent(params: {
         }
       }
 
-      // Hook message ordering: prepend in reverse to match main path
-      // Produces: sessionReset → memoryFlush
-      finalPayload = prependHookMessages(memoryFlushHookMessages, finalPayload);
+      // Hook message ordering: prepend in reverse for chronological display
+      // Produces: memoryFlush → sessionReset
       finalPayload = prependHookMessages(sessionResetHookMessages, finalPayload);
+      finalPayload = prependHookMessages(memoryFlushHookMessages, finalPayload);
 
       return finalizeWithFollowup(finalPayload, queueKey, runFollowupTurn);
     }
@@ -758,11 +760,11 @@ export async function runReplyAgent(params: {
       }
     }
 
-    // Hook message ordering: prepend memoryFlush then sessionReset here
-    // After these prepends: sessionReset → memoryFlush → (rest)
-    // Later, sessionStart and agentReply will prepend, producing final: agentReply → sessionStart → sessionReset → memoryFlush
-    finalPayloads = prependHookMessagesToArray(memoryFlushHookMessages, finalPayloads);
+    // Hook message ordering: prepend sessionReset then memoryFlush here for chronological display
+    // After these prepends: memoryFlush → sessionReset → (rest)
+    // Later, sessionStart and agentReply will prepend, producing final: agentReply → sessionStart → memoryFlush → sessionReset
     finalPayloads = prependHookMessagesToArray(sessionResetHookMessages, finalPayloads);
+    finalPayloads = prependHookMessagesToArray(memoryFlushHookMessages, finalPayloads);
 
     // Lifecycle hook: Session Start
     // Emit unconditionally for new sessions (both initial and after reset)

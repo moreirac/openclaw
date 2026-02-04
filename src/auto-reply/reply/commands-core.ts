@@ -89,12 +89,27 @@ export async function handleCommands(params: HandleCommandsParams): Promise<Comm
           .slice(0, 16)}`;
     const hookSessionKey = params.sessionKey || fallbackKey || "command:unknown";
     let hookMessages: string[] = [];
+    // Guard each clone individually for best-effort hook context
+    let clonedSessionEntry: typeof params.sessionEntry | undefined;
+    if (params.sessionEntry) {
+      try {
+        clonedSessionEntry = structuredClone(params.sessionEntry);
+      } catch {
+        clonedSessionEntry = undefined;
+      }
+    }
+    let clonedPreviousEntry: typeof params.previousSessionEntry | undefined;
+    if (params.previousSessionEntry) {
+      try {
+        clonedPreviousEntry = structuredClone(params.previousSessionEntry);
+      } catch {
+        clonedPreviousEntry = undefined;
+      }
+    }
     try {
       const hookEvent = createInternalHookEvent("command", commandAction, hookSessionKey, {
-        sessionEntry: params.sessionEntry ? structuredClone(params.sessionEntry) : undefined,
-        previousSessionEntry: params.previousSessionEntry
-          ? structuredClone(params.previousSessionEntry)
-          : undefined,
+        sessionEntry: clonedSessionEntry,
+        previousSessionEntry: clonedPreviousEntry,
         commandSource: params.command.surface,
         senderId: params.command.senderId,
       });
