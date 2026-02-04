@@ -349,19 +349,34 @@ export const handleStopCommand: CommandHandler = async (params, allowTextCommand
       .slice(0, 16)}`;
   let hookMessages: string[] = [];
   const entry = abortTarget.entry ?? params.sessionEntry;
-  const hookEvent = createInternalHookEvent("command", "stop", sessionKeyForHook, {
-    sessionEntry: entry ? structuredClone(entry) : undefined,
-    sessionId: abortTarget.sessionId,
-    commandSource: params.command.surface,
-    senderId: params.command.senderId,
-    persistenceFailed,
-  });
-  await triggerInternalHook(hookEvent);
-  hookMessages = hookEvent.messages;
+  // Guard structuredClone for best-effort hooks; non-cloneable entries fall back to undefined
+  let clonedEntry: typeof entry | undefined;
+  if (entry) {
+    try {
+      clonedEntry = structuredClone(entry);
+    } catch {
+      clonedEntry = undefined;
+    }
+  }
+  try {
+    const hookEvent = createInternalHookEvent("command", "stop", sessionKeyForHook, {
+      sessionEntry: clonedEntry,
+      sessionId: abortTarget.sessionId,
+      commandSource: params.command.surface,
+      senderId: params.command.senderId,
+      persistenceFailed,
+    });
+    await triggerInternalHook(hookEvent);
+    hookMessages = hookEvent.messages;
+  } catch (err) {
+    defaultRuntime.error(`command:stop hook failed: ${String(err)}`);
+  }
 
+  // Use actual session key for stopping (fallback hash is only for hook routing)
+  const requesterKey = abortTarget.key || params.sessionKey;
   const { stopped } = stopSubagentsForRequester({
     cfg: params.cfg,
-    requesterSessionKey: sessionKeyForHook,
+    requesterSessionKey: requesterKey,
   });
 
   // Build reply text and prepend hook messages if present

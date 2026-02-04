@@ -437,12 +437,17 @@ export async function runReplyAgent(params: {
 
       // Session Start: emit if this is a new session (including after reset)
       if (activeIsNewSession && sessionKey) {
-        const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
-          sessionId: followupRun.run.sessionId,
-        });
-        await triggerInternalHook(hookEvent);
-        activeIsNewSession = false;
-        finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        try {
+          const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
+            sessionId: followupRun.run.sessionId,
+          });
+          await triggerInternalHook(hookEvent);
+          activeIsNewSession = false;
+          finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        } catch (err) {
+          defaultRuntime.error(`session:start hook failed: ${String(err)}`);
+          activeIsNewSession = false;
+        }
       }
 
       // Agent Reply: emit if there's a payload (warning message)
@@ -463,16 +468,21 @@ export async function runReplyAgent(params: {
         const assistantOutput = outputParts.join("\n");
 
         if (commandBody || assistantOutput) {
-          const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
-            sessionId: followupRun.run.sessionId,
-            input: commandBody,
-            output: assistantOutput,
-            turnId,
-            senderId: sessionCtx.SenderId,
-          });
-          await triggerInternalHook(hookEvent);
-          agentReplyEmitted = true;
-          finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+          try {
+            const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
+              sessionId: followupRun.run.sessionId,
+              input: commandBody,
+              output: assistantOutput,
+              turnId,
+              senderId: sessionCtx.SenderId,
+            });
+            await triggerInternalHook(hookEvent);
+            agentReplyEmitted = true;
+            finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+          } catch (err) {
+            defaultRuntime.error(`agent:reply hook failed: ${String(err)}`);
+            agentReplyEmitted = true;
+          }
         }
       }
 
@@ -553,26 +563,36 @@ export async function runReplyAgent(params: {
 
       // Session Start: emit if this is a new session
       if (activeIsNewSession && sessionKey) {
-        const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
-          sessionId: followupRun.run.sessionId,
-        });
-        await triggerInternalHook(hookEvent);
-        activeIsNewSession = false;
-        finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        try {
+          const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
+            sessionId: followupRun.run.sessionId,
+          });
+          await triggerInternalHook(hookEvent);
+          activeIsNewSession = false;
+          finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        } catch (err) {
+          defaultRuntime.error(`session:start hook failed: ${String(err)}`);
+          activeIsNewSession = false;
+        }
       }
 
       // Agent Reply: emit if there was user input (turn completed even with no output)
       if (!agentReplyEmitted && commandBody && sessionKey) {
-        const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
-          sessionId: followupRun.run.sessionId,
-          input: commandBody,
-          output: "",
-          turnId,
-          senderId: sessionCtx.SenderId,
-        });
-        await triggerInternalHook(hookEvent);
-        agentReplyEmitted = true;
-        finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        try {
+          const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
+            sessionId: followupRun.run.sessionId,
+            input: commandBody,
+            output: "",
+            turnId,
+            senderId: sessionCtx.SenderId,
+          });
+          await triggerInternalHook(hookEvent);
+          agentReplyEmitted = true;
+          finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        } catch (err) {
+          defaultRuntime.error(`agent:reply hook failed: ${String(err)}`);
+          agentReplyEmitted = true;
+        }
       }
 
       // Hook message ordering: prepend in reverse order so they appear chronologically
@@ -608,26 +628,36 @@ export async function runReplyAgent(params: {
 
       // Session Start: emit if this is a new session
       if (activeIsNewSession && sessionKey) {
-        const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
-          sessionId: followupRun.run.sessionId,
-        });
-        await triggerInternalHook(hookEvent);
-        activeIsNewSession = false;
-        finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        try {
+          const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
+            sessionId: followupRun.run.sessionId,
+          });
+          await triggerInternalHook(hookEvent);
+          activeIsNewSession = false;
+          finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        } catch (err) {
+          defaultRuntime.error(`session:start hook failed: ${String(err)}`);
+          activeIsNewSession = false;
+        }
       }
 
       // Agent Reply: emit if there was user input (turn completed even with no output)
       if (!agentReplyEmitted && commandBody && sessionKey) {
-        const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
-          sessionId: followupRun.run.sessionId,
-          input: commandBody,
-          output: "",
-          turnId,
-          senderId: sessionCtx.SenderId,
-        });
-        await triggerInternalHook(hookEvent);
-        agentReplyEmitted = true;
-        finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        try {
+          const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
+            sessionId: followupRun.run.sessionId,
+            input: commandBody,
+            output: "",
+            turnId,
+            senderId: sessionCtx.SenderId,
+          });
+          await triggerInternalHook(hookEvent);
+          agentReplyEmitted = true;
+          finalPayload = prependHookMessages(hookEvent.messages, finalPayload);
+        } catch (err) {
+          defaultRuntime.error(`agent:reply hook failed: ${String(err)}`);
+          agentReplyEmitted = true;
+        }
       }
 
       // Hook message ordering: prepend in reverse order so they appear chronologically
@@ -720,21 +750,25 @@ export async function runReplyAgent(params: {
       }
     }
 
-    // Hook message ordering: prepend in reverse order so they appear chronologically
-    // Want: memoryFlush, sessionReset, sessionStart, agentReply
-    // → prepend agentReply (via later code), then sessionStart, then sessionReset, then memoryFlush
-    finalPayloads = prependHookMessagesToArray(sessionResetHookMessages, finalPayloads);
+    // Hook message ordering: these prepend early, then sessionStart/agentReply prepend later
+    // Produces final order: agentReply → sessionStart → sessionReset → memoryFlush
     finalPayloads = prependHookMessagesToArray(memoryFlushHookMessages, finalPayloads);
+    finalPayloads = prependHookMessagesToArray(sessionResetHookMessages, finalPayloads);
 
     // Lifecycle hook: Session Start
     // Emit unconditionally for new sessions (both initial and after reset)
     if (activeIsNewSession && sessionKey) {
-      const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
-        sessionId: followupRun.run.sessionId,
-      });
-      await triggerInternalHook(hookEvent);
-      activeIsNewSession = false;
-      finalPayloads = prependHookMessagesToArray(hookEvent.messages, finalPayloads);
+      try {
+        const hookEvent = createInternalHookEvent("session", "start", sessionKey, {
+          sessionId: followupRun.run.sessionId,
+        });
+        await triggerInternalHook(hookEvent);
+        activeIsNewSession = false;
+        finalPayloads = prependHookMessagesToArray(hookEvent.messages, finalPayloads);
+      } catch (err) {
+        defaultRuntime.error(`session:start hook failed: ${String(err)}`);
+        activeIsNewSession = false;
+      }
 
       // Prepend verbose hint after hook emission
       if (verboseEnabled) {
@@ -768,16 +802,21 @@ export async function runReplyAgent(params: {
     const assistantOutput = outputParts.join("\n");
 
     if (!agentReplyEmitted && sessionKey && (commandBody || assistantOutput)) {
-      const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
-        sessionId: followupRun.run.sessionId,
-        input: commandBody,
-        output: assistantOutput,
-        turnId,
-        senderId: sessionCtx.SenderId,
-      });
-      await triggerInternalHook(hookEvent);
-      agentReplyEmitted = true;
-      finalPayloads = prependHookMessagesToArray(hookEvent.messages, finalPayloads);
+      try {
+        const hookEvent = createInternalHookEvent("agent", "reply", sessionKey, {
+          sessionId: followupRun.run.sessionId,
+          input: commandBody,
+          output: assistantOutput,
+          turnId,
+          senderId: sessionCtx.SenderId,
+        });
+        await triggerInternalHook(hookEvent);
+        agentReplyEmitted = true;
+        finalPayloads = prependHookMessagesToArray(hookEvent.messages, finalPayloads);
+      } catch (err) {
+        defaultRuntime.error(`agent:reply hook failed: ${String(err)}`);
+        agentReplyEmitted = true;
+      }
     }
 
     return finalizeWithFollowup(
