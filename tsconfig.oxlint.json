@@ -12,6 +12,6 @@
     "strict": true,
     "target": "es2023"
   },
-  "include": ["src/**/*.ts", "extensions/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "extensions/**/*.ts", "extensions/**/*.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

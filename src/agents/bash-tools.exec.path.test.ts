@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExecApprovalsResolved } from "../infra/exec-approvals.js";
 import { sanitizeBinaryOutput } from "./shell-utils.js";
 
@@ -61,9 +61,19 @@ const normalizePathEntries = (value?: string) =>
 
 describe("exec PATH login shell merge", () => {
   const originalPath = process.env.PATH;
+  const originalBootstrapped = process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+
+  beforeEach(() => {
+    process.env.OPENCLAW_PATH_BOOTSTRAPPED = "1";
+  });
 
   afterEach(() => {
     process.env.PATH = originalPath;
+    if (originalBootstrapped === undefined) {
+      delete process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+    } else {
+      process.env.OPENCLAW_PATH_BOOTSTRAPPED = originalBootstrapped;
+    }
   });
 
   it("merges login-shell PATH for host=gateway", async () => {
