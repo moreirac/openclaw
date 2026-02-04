@@ -77,12 +77,14 @@ export async function handleCommands(params: HandleCommandsParams): Promise<Comm
   if (resetRequested && params.command.isAuthorizedSender) {
     const commandAction = resetMatch?.[1] ?? "new";
     // Use stable fallback key for non-persisted flows so command hooks always fire
-    // Hash From/To to avoid PII in hook routing keys
+    // Hash From/To/AccountId/ThreadId to avoid PII and prevent collisions across accounts/threads
     const fallbackKey = params.sessionKey
       ? null
       : `command:${params.ctx.Provider || "unknown"}:${crypto
           .createHash("sha256")
-          .update(`${params.ctx.From || ""}:${params.ctx.To || ""}`)
+          .update(
+            `${params.ctx.From || ""}:${params.ctx.To || ""}:${params.ctx.AccountId || ""}:${params.ctx.MessageThreadId || ""}`,
+          )
           .digest("hex")
           .slice(0, 16)}`;
     const hookSessionKey = params.sessionKey || fallbackKey || "command:unknown";
@@ -117,7 +119,7 @@ export async function handleCommands(params: HandleCommandsParams): Promise<Comm
             payload: hookReply,
             channel: channel,
             to: to,
-            sessionKey: hookSessionKey,
+            sessionKey: params.sessionKey, // Use real session key for routing, not synthetic hook key
             accountId: params.ctx.AccountId,
             threadId: params.ctx.MessageThreadId,
             cfg: params.cfg,

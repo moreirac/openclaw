@@ -316,7 +316,9 @@ export const handleStopCommand: CommandHandler = async (params, allowTextCommand
   }
   let persistenceFailed = false;
   if (abortTarget.entry && params.sessionStore && abortTarget.key) {
-    const prevEntry = structuredClone(abortTarget.entry);
+    // Capture only the fields we mutate for revert (avoid structuredClone which can throw)
+    const prevAbortedLastRun = abortTarget.entry.abortedLastRun;
+    const prevUpdatedAt = abortTarget.entry.updatedAt;
     abortTarget.entry.abortedLastRun = true;
     abortTarget.entry.updatedAt = Date.now();
     params.sessionStore[abortTarget.key] = abortTarget.entry;
@@ -328,7 +330,9 @@ export const handleStopCommand: CommandHandler = async (params, allowTextCommand
       } catch (err) {
         defaultRuntime.error(`Failed to persist session stop (${abortTarget.key}): ${String(err)}`);
         // Revert in-memory change if persistence failed
-        params.sessionStore[abortTarget.key] = prevEntry;
+        abortTarget.entry.abortedLastRun = prevAbortedLastRun;
+        abortTarget.entry.updatedAt = prevUpdatedAt;
+        params.sessionStore[abortTarget.key] = abortTarget.entry;
         persistenceFailed = true;
       }
     }
@@ -338,13 +342,15 @@ export const handleStopCommand: CommandHandler = async (params, allowTextCommand
 
   // Trigger internal hook for stop command (fires regardless of persistence outcome)
   // Use stable fallback key for non-persisted flows so command hooks always fire
-  // Hash From/To to avoid PII in hook routing keys
+  // Hash From/To/AccountId/ThreadId to avoid PII and prevent collisions across accounts/threads
   const sessionKeyForHook =
     abortTarget.key ||
     params.sessionKey ||
     `command:${params.ctx.Provider || "unknown"}:${crypto
       .createHash("sha256")
-      .update(`${params.ctx.From || ""}:${params.ctx.To || ""}`)
+      .update(
+        `${params.ctx.From || ""}:${params.ctx.To || ""}:${params.ctx.AccountId || ""}:${params.ctx.MessageThreadId || ""}`,
+      )
       .digest("hex")
       .slice(0, 16)}`;
   let hookMessages: string[] = [];
