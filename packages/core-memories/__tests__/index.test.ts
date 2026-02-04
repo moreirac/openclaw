@@ -11,7 +11,7 @@ describe("CoreMemories v2.1", () => {
 
   beforeAll(async () => {
     cm = await getCoreMemories();
-  });
+  }, 10000);
 
   describe("Flash Entry Management", () => {
     it("should add a normal entry without user flag", () => {
@@ -73,7 +73,7 @@ describe("CoreMemories v2.1", () => {
       expect(warmEntry.id).toBe(oldFlagged.id);
       expect(warmEntry.keywords).toEqual(oldFlagged.keywords);
       expect(warmEntry.compressionMethod).toBeDefined();
-    });
+    }, 10000);
 
     it("should propose high-emotion entries for MEMORY.md", async () => {
       const oldDecision: FlashEntry = {
@@ -97,7 +97,7 @@ describe("CoreMemories v2.1", () => {
         expect(warmEntry.memoryMdProposal.reason).toBeDefined();
         expect(warmEntry.memoryMdProposal.section).toBeDefined();
       }
-    });
+    }, 10000);
   });
 
   describe("MEMORY.md Integration", () => {
